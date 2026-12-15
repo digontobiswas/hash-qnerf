@@ -1,6 +1,8 @@
 """The experiment grid. Single source of truth for every run."""
 
-SCENES = ["lego", "chair", "drums"]
+# Two scenes, not three: the third costs 7.6 h of GPU quota and tests the same
+# thing the second already tests. Stated as a limitation in the paper.
+SCENES = ["lego", "chair"]
 SEEDS = [0, 1, 2]
 
 # Fixed for EVERY run. Changing one of these invalidates everything already run.
