@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+data/
+checkpoints/
+*.pt
+figures/
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+.ipynb_checkpoints/

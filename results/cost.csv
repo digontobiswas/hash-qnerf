@@ -1,0 +1,5 @@
+model,total_params,active_params_per_step,circuit_evals_per_step,sec_per_step,peak_mem_gb,hours_to_target_psnr,gradient_crosscheck_maxdiff
+hash-qnerf,,,,,,,
+qnerf-matched-params,,,,,,,
+qnerf-matched-dim,,,,,,,
+classical-control,,,,,,,

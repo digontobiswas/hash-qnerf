@@ -1,0 +1,10 @@
+row_id,encoder,backend,shots,zne_factors,state_fidelity_mean,state_fidelity_std,psnr_rendered,psnr_delta_vs_noiseless
+C1a,hash,FakeKyiv,exact,,,,,
+C1b,hash,FakeTorino,exact,,,,,
+C1c,sinusoidal,FakeKyiv,exact,,,,,
+C1d,sinusoidal,FakeTorino,exact,,,,,
+C2a,hash,FakeKyiv,100,,,,,
+C2b,hash,FakeKyiv,1000,,,,,
+C2c,hash,FakeKyiv,10000,,,,,
+C2d,hash,FakeKyiv,100000,,,,,
+C3a,hash,FakeKyiv,exact,1;2;3,,,,
