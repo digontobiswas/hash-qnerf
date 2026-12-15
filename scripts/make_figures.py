@@ -29,6 +29,11 @@ STYLE = {
 }
 META = "#6B6B6B"
 
+SHORT = {"hash-quantum": "Hash-QNeRF",
+         "sinusoidal-quantum-matchedparams": "sinusoidal\n(matched params)",
+         "sinusoidal-quantum-matcheddim": "sinusoidal\n(matched dim.)",
+         "hash-classical": "classical head"}
+
 # Full names for the legend; the short ones label lines directly.
 LONG = {"hash-quantum": "Hash-QNeRF",
         "sinusoidal-quantum-matchedparams": "QNeRF, matched params",
@@ -68,40 +73,47 @@ def spread_labels(ys, min_gap):
 
 # --------------------------------------------------------------------------
 def fig_main(df, out):
-    """Test PSNR per scene, one bar per model, one point per seed."""
-    models = [m for m in STYLE if m in set(df.model)]
-    scenes = sorted(df.scene.unique())
-    fig, ax = plt.subplots(figsize=(PAGE - 1.0, 2.8))
-    w = 0.8 / max(len(models), 1)
+    """Test PSNR per model, one panel per scene, points per seed.
 
-    for i, m in enumerate(models):
-        st = STYLE[m]
-        xs, means = [], []
-        for j, sc in enumerate(scenes):
-            v = df[(df.model == m) & (df.scene == sc)].psnr_test.dropna().values
+    Tier A ONLY. The B ablations carry model="hash-quantum" and scene="lego"
+    too, so filtering by model alone silently averages them into the headline
+    bar -- which is what the first version of this figure did.
+    """
+    tierA = df[df.run_id.str.match(r"A[1-4]_")]
+    models = [m for m in STYLE if m in set(tierA.model)]
+    scenes = sorted(tierA.scene.unique(), key=lambda s: (s != "lego", s))
+
+    fig, axes = plt.subplots(1, len(scenes), figsize=(COL * len(scenes) + 0.9, 2.7))
+    axes = np.atleast_1d(axes)
+
+    for ax, sc in zip(axes, scenes):
+        for i, m in enumerate(models):
+            st = STYLE[m]
+            v = tierA[(tierA.model == m) & (tierA.scene == sc)].psnr_test.values
             if not len(v):
                 continue
-            x = j + (i - (len(models)-1)/2) * w
-            xs.append(x); means.append(v.mean())
-            ax.scatter(x + np.random.uniform(-w*0.15, w*0.15, len(v)), v,
-                       s=8, color=st["color"], alpha=0.55, zorder=3,
-                       marker=st["marker"], linewidths=0)
-        ax.bar(xs, means, width=w*0.9, color=st["color"], alpha=0.75,
-               hatch=st["hatch"], edgecolor="white", linewidth=0.6,
-               label=LONG.get(m, st["label"]), zorder=2)
+            ax.scatter(i + np.random.uniform(-0.08, 0.08, len(v)), v, s=14,
+                       color=st["color"], marker=st["marker"], alpha=0.55,
+                       linewidths=0, zorder=2)
+            ax.errorbar(i, v.mean(), yerr=v.std(ddof=1) if len(v) > 1 else 0,
+                        fmt=st["marker"], ms=6, color=st["color"], capsize=3,
+                        lw=1.2, zorder=3)
+        ax.set_xticks(range(len(models)))
+        ax.set_xticklabels([SHORT.get(m, STYLE[m]["label"]) for m in models],
+                           rotation=20, ha="right")
+        ax.set_title(sc)
+        ax.margins(x=0.14, y=0.22)
+        if ax is axes[0]:
+            ax.set_ylabel("Test PSNR (dB)")
+            goodness(ax)
 
-    ax.set_xticks(range(len(scenes)))
-    ax.set_xticklabels(scenes)
-    ax.set_ylabel("Test PSNR (dB)")
-    ax.set_title("Encoder and head compared on held-out views")
-    n_seed = int(df.groupby(['model','scene']).size().max())
-    ax.text(1.0, -0.22, f"points: individual seeds (n={n_seed} per bar)",
-            transform=ax.transAxes, ha="right", va="top",
-            fontsize=ANNO, color=META)
-    goodness(ax)
-    ax.margins(x=0.04, y=0.08)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=len(models))
-    fig.savefig(os.path.join(out, "fig_main.png"))
+    n = int(tierA.groupby(["model", "scene"]).size().max())
+    fig.tight_layout()
+    # Below the rotated tick labels, in figure coordinates -- axes coordinates
+    # put it straight on top of them.
+    fig.text(0.99, -0.02, f"mean \u00b1 s.d. over {n} seeds; points are individual seeds",
+             ha="right", va="top", fontsize=ANNO, color=META)
+    fig.savefig(os.path.join(out, "fig_main.png"), bbox_inches="tight")
     plt.close(fig)
 
 
@@ -165,6 +177,7 @@ def fig_ablations(df, out):
     spec = [("B1", "$T=2^{12}$", "encoder"),
             ("B2", "$T=2^{16}$", "encoder"),
             ("B3", "$L=8$", "encoder"),
+            ("B4", "$L=12$", "encoder"),
             ("B5", "$F=4$", "encoder"),
             ("B6", "$n=4$ qubits", "circuit"),
             ("B7", "depth $\\ell=2$", "circuit"),
