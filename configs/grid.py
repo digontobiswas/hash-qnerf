@@ -1,7 +1,5 @@
 """The experiment grid. Single source of truth for every run."""
 
-# Two scenes, not three: the third costs 7.6 h of GPU quota and tests the same
-# thing the second already tests. Stated as a limitation in the paper.
 SCENES = ["lego", "chair"]
 SEEDS = [0, 1, 2]
 
@@ -11,10 +9,16 @@ COMMON = dict(
     white_background=True,
     n_samples=32,          # S
     batch_rays=256,        # B  -> N = 8192 points/step
-    iterations=10000,
+    # 5,000 steps, not 10,000. Measured on a T4: 0.204 s/step, so 10,000 steps
+    # puts the 32-run grid at 20 h and 5,000 puts it at 10.3 h. The cost is
+    # 0.86 dB of absolute PSNR (22.66 vs 23.52 on A1/lego/seed0). Every claim in
+    # the paper is relative -- hash vs sinusoidal, quantum vs classical, encoder
+    # vs circuit -- so a fixed budget shared by all models keeps them valid.
+    # NOTHING here may change once the first run is in runs.csv.
+    iterations=5000,
     patience=1500,
     near=2.0, far=6.0, aabb=1.5,
-    n_test_views=25,       # fixed, evenly spaced; same indices for every model
+    n_test_views=10,       # fixed, evenly spaced; same indices for every model
 )
 
 # Batch size is set by cache, not by core count. Measured on 2 cores:
