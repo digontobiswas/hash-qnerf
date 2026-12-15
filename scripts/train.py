@@ -110,6 +110,13 @@ def main():
     n_rays, B = o_all.shape[0], cfg["batch_rays"]
 
     best_val, best_state, since, active, last_mse = -1.0, None, 0, 0, 0.0
+    # Per-run convergence log. Without this the convergence figure cannot be
+    # made without re-running the whole grid, so it is written as we go.
+    os.makedirs("curves", exist_ok=True)
+    curve_path = f"curves/{cfg['run_id']}.csv"
+    curve = open(curve_path, "w", newline="")
+    curve_w = csv.writer(curve)
+    curve_w.writerow(["step", "wallclock_s", "train_mse", "val_psnr"])
     t0 = time.time()
     for step in range(1, cfg["iterations"] + 1):
         idx = torch.randint(0, n_rays, (B,), device=device)
@@ -125,6 +132,9 @@ def main():
             vp, _, _ = evaluate(model, va, cfg, device)
             print(f"  step {step:>6}  mse {last_mse:.5f}  val PSNR {vp:.2f}  "
                   f"({(time.time()-t0)/60:.1f} min)")
+            curve_w.writerow([step, round(time.time()-t0, 2),
+                              round(last_mse, 8), round(vp, 4)])
+            curve.flush()
             if vp > best_val:
                 best_val, since = vp, 0
                 best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
@@ -133,6 +143,7 @@ def main():
                 if since >= cfg["patience"]:
                     print(f"  early stop at {step} (patience {cfg['patience']})")
                     break
+    curve.close()
     steps_done = step
     hours = (time.time() - t0) / 3600
 
@@ -146,8 +157,17 @@ def main():
 
     hc = cfg.get("hash_cfg") or {}
     row = {c: "" for c in RUNS_COLS}
+    # The matching regime MUST appear in the model name: A2 (matched params) and
+    # A3 (matched dim) are different models and would otherwise be merged.
+    suffix = ""
+    if cfg.get("match") == "params":
+        suffix = "-matchedparams"
+    elif cfg.get("match") == "dim":
+        suffix = "-matcheddim"
+    if cfg.get("freeze_circuit"):
+        suffix += "-frozen"
     row.update(run_id=cfg["run_id"],
-               model=f"{cfg['encoder']}-{cfg['head']}" + ("-frozen" if cfg.get("freeze_circuit") else ""),
+               model=f"{cfg['encoder']}-{cfg['head']}" + suffix,
                scene=cfg["scene"], seed=cfg["seed"], encoder=cfg["encoder"],
                n_qubits=cfg["n_qubits"] if cfg["head"]=="quantum" else "",
                pqc_depth=cfg["depth"] if cfg["head"]=="quantum" else "",

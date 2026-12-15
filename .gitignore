@@ -10,3 +10,4 @@ figures/
 *.fls
 *.fdb_latexmk
 .ipynb_checkpoints/
+curves/
