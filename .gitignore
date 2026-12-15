@@ -1,13 +1,22 @@
 __pycache__/
 *.pyc
+.ipynb_checkpoints/
+
+# Dataset and trained weights: re-downloadable / reproducible, too big for git.
 data/
-checkpoints/
 *.pt
-figures/
+
+# Working directories written during a run. Anchored to the repository root so
+# that the committed copies under results/ are NOT excluded.
+/checkpoints/
+/curves/
+/figures/
+/renders/
+
+# LaTeX build artefacts
 *.aux
 *.log
 *.out
 *.fls
 *.fdb_latexmk
-.ipynb_checkpoints/
-curves/
+*.synctex.gz
